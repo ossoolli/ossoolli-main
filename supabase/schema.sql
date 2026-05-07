@@ -29,7 +29,7 @@ CREATE TYPE comm_channel_enum AS ENUM ('whatsapp', 'sms', 'email', 'phone_call',
 -- 🟢 OWNERS
 CREATE TABLE owners (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id), -- Link to Supabase Auth
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE, -- Link to Supabase Auth
     owner_type owner_type_enum NOT NULL DEFAULT 'individual',
     full_name TEXT NOT NULL,
     national_id TEXT UNIQUE NOT NULL,
@@ -218,6 +218,42 @@ CREATE TABLE audit_log (
     reason TEXT
 );
 
+-- 🟢 JOURNAL ENTRIES (Financial Ledger)
+CREATE TABLE journal_entries (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    description TEXT NOT NULL,
+    created_by UUID REFERENCES auth.users(id),
+    reference_type TEXT, -- e.g., 'contract', 'payment'
+    reference_id UUID,
+    is_posted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 🟢 JOURNAL LINES (Double-Entry lines)
+CREATE TABLE journal_lines (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    journal_entry_id UUID REFERENCES journal_entries(id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL, -- e.g., '1000', '2000'
+    debit DECIMAL(12,2) DEFAULT 0,
+    credit DECIMAL(12,2) DEFAULT 0,
+    description TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 🟢 EVENT STORE (Immutable Audit/Event Stream)
+CREATE TABLE event_store (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    event_type TEXT NOT NULL,
+    aggregate_type TEXT,
+    aggregate_id UUID,
+    payload JSONB NOT NULL,
+    actor_id UUID,
+    timestamp TIMESTAMPTZ DEFAULT NOW(),
+    correlation_id UUID
+);
+
+
 -- 4. BUSINESS LOGIC & CONSTRAINTS
 
 -- Ensure no overlapping active contracts for a unit
@@ -283,6 +319,61 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trigger_audit_units
 AFTER UPDATE OF status ON units
 FOR EACH ROW EXECUTE FUNCTION log_unit_changes();
+
+-- D. AUTOMATED SAMPLE DATA GENERATOR
+CREATE OR REPLACE FUNCTION setup_new_owner_sample_data()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_owner_id UUID;
+    v_prop_id UUID;
+    v_unit_id UUID;
+    v_tenant_id UUID;
+BEGIN
+    v_owner_id := NEW.id;
+
+    -- Create Sample Property
+    INSERT INTO properties (owner_id, name, property_type, city, region, street, total_units)
+    VALUES (v_owner_id, 'برج أصولي 1 (تجريبي)', 'residential', 'عمّان', 'العبدلي', 'شارع الاستثمار', 10)
+    RETURNING id INTO v_prop_id;
+
+    -- Create Sample Units
+    INSERT INTO units (property_id, unit_number, unit_type, status, base_rent)
+    VALUES (v_prop_id, 'A-101', 'apartment', 'occupied', 500)
+    RETURNING id INTO v_unit_id;
+
+    INSERT INTO units (property_id, unit_number, unit_type, status, base_rent)
+    VALUES (v_prop_id, 'A-102', 'apartment', 'vacant', 550);
+
+    -- Create Sample Tenant
+    INSERT INTO tenants (name, national_id, phone, tenant_type, workplace)
+    VALUES ('محمد المستأجر (تجريبي)', '9876543210', '078000000', 'individual', 'شركة التقنية الحديثة')
+    RETURNING id INTO v_tenant_id;
+
+    -- Create Active Contract
+    INSERT INTO contracts (unit_id, tenant_id, owner_id, start_date, end_date, rent_amount, deposit_amount, stage)
+    VALUES (
+        v_unit_id, 
+        v_tenant_id, 
+        v_owner_id, 
+        CURRENT_DATE - INTERVAL '3 months', 
+        CURRENT_DATE + INTERVAL '9 months', 
+        500, 
+        500, 
+        'active'
+    );
+
+    -- Create Sample Journal Entry
+    INSERT INTO journal_entries (entry_date, description, reference_type, is_posted)
+    VALUES (CURRENT_DATE, 'إثبات استحقاق إيجار تجريبي - وحدة A-101', 'contract', true);
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_setup_sample_data
+AFTER INSERT ON owners
+FOR EACH ROW EXECUTE FUNCTION setup_new_owner_sample_data();
+
 
 -- 6. VIEWS FOR DASHBOARDS
 

@@ -21,12 +21,16 @@ import store from './store/index';
 // AuthContext
 import { AuthProvider } from './contexts/AuthContext';
 
+// Vercel Insights
+import { SpeedInsights } from '@vercel/speed-insights/react';
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
         <Suspense>
             <Provider store={store}>
                 <AuthProvider>
                     <RouterProvider router={router} />
+                    <SpeedInsights />
                 </AuthProvider>
             </Provider>
         </Suspense>
