@@ -189,7 +189,7 @@ const Sidebar = () => {
                                                     <NavLink to="/legal/contracts">{t('contracts')}</NavLink>
                                                 </li>
                                                 <li>
-                                                    <NavLink to="/legal/ops">مركز القضايا (Legal Ops)</NavLink>
+                                                    <NavLink to="/legal/ops">{t('legal_ops')}</NavLink>
                                                 </li>
                                             </ul>
                                         </AnimateHeight>
@@ -223,14 +223,14 @@ const Sidebar = () => {
                             {(userRole === 'owner' || userRole === 'employee') && (
                                 <>
                                     <h2 className="py-4 px-3 flex items-center uppercase text-[10px] tracking-widest font-black text-[#D4AF37] dark:text-[#D4AF37]">
-                                        <span>البوابة المؤسسية</span>
+                                        <span>{t('institutional_portal')}</span>
                                     </h2>
 
                                     <li className="menu nav-item">
                                         <button type="button" className={`${currentMenu === 'portal' ? 'active' : ''} nav-link group w-full`} onClick={() => toggleMenu('portal')}>
                                             <div className="flex items-center">
                                                 <IconMenuCharts className="group-hover:!text-[#D4AF37] shrink-0" />
-                                                <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">التحكم والارتباطات</span>
+                                                <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">{t('control_center')}</span>
                                             </div>
                                             <div className={currentMenu !== 'portal' ? 'rtl:rotate-90 -rotate-90' : ''}>
                                                 <IconCaretDown />
@@ -239,13 +239,13 @@ const Sidebar = () => {
                                         <AnimateHeight duration={300} height={currentMenu === 'portal' ? 'auto' : 0}>
                                             <ul className="sub-menu text-gray-500">
                                                 <li>
-                                                    <NavLink to="/portal/ledger">السجل المالي (Ledger)</NavLink>
+                                                    <NavLink to="/portal/ledger">{t('ledger')}</NavLink>
                                                 </li>
                                                 <li>
-                                                    <NavLink to="/portal/dms">مركز الوثائق (DMS)</NavLink>
+                                                    <NavLink to="/portal/dms">{t('dms')}</NavLink>
                                                 </li>
                                                 <li>
-                                                    <NavLink to="/portal/approvals">مركز الاعتمادات</NavLink>
+                                                    <NavLink to="/portal/approvals">{t('approvals')}</NavLink>
                                                 </li>
                                             </ul>
                                         </AnimateHeight>
@@ -263,7 +263,7 @@ const Sidebar = () => {
                                     <div className="flex items-center">
                                         <IconMenuInvoice className="group-hover:!text-[#D4AF37] shrink-0" />
                                         <span className="ltr:pl-3 rtl:pr-3 text-black dark:text-[#506690] dark:group-hover:text-white-dark">
-                                            {userRole === 'tenant' ? 'فواتيري' : t('invoice')}
+                                            {userRole === 'tenant' ? t('my_bills') : t('invoice')}
                                         </span>
                                     </div>
                                 </NavLink>

@@ -166,5 +166,12 @@
     "logout": "تسجيل الخروج",
     "contract_expiration": "انتهاء صلاحية العقد",
     "maintenance_dispute": "نزاع صيانة",
-    "legal_audit": "تدقيق قانوني"
+    "legal_audit": "تدقيق قانوني",
+    "institutional_portal": "البوابة المؤسسية",
+    "control_center": "مركز التحكم",
+    "ledger": "سجل القيود المحاسبية",
+    "dms": "مركز الوثائق (DMS)",
+    "approvals": "مركز الاعتمادات",
+    "legal_ops": "مركز القضايا (Legal Ops)",
+    "my_bills": "فواتيري"
 }

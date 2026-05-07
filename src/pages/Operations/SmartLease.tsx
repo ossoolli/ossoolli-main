@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { supabase } from '../../lib/supabaseClient';
 import {
     RelationalEngine, ValidationEngine, RiskEngine, WorkflowEngine,
     ValidationResult, RiskAssessment, TransactionPreview, UnitContext, LeaseResult,
@@ -110,19 +111,33 @@ export default function SmartLease() {
         if (step === 4 && unitId && rentAmount) generatePreview();
     }, [step, rentAmount, startDate, duration]);
 
-    const commitLease = () => {
+    const commitLease = async () => {
         setIsCreating(true);
-        setTimeout(() => {
-            const res = WorkflowEngine.createLease({
-                unitId, tenantName, tenantNationalId, tenantPhone,
-                tenantWorkplace, hasGuarantor, guarantorName, guarantorPhone,
-                rentAmount: parseFloat(rentAmount), startDate,
-                durationMonths: duration, createdBy: 'موظف التشغيل',
+        const res = WorkflowEngine.createLease({
+            unitId, tenantName, tenantNationalId, tenantPhone,
+            tenantWorkplace, hasGuarantor, guarantorName, guarantorPhone,
+            rentAmount: parseFloat(rentAmount), startDate,
+            durationMonths: duration, createdBy: 'موظف التشغيل',
+        });
+        
+        // Phase 6: Approvals Flow - Send to Real Database if Risk/Financial mismatch triggers Approval
+        if (res.needsApproval) {
+            await supabase.from('approvals').insert({
+                owner_id: ctx?.owner.id || '00000000-0000-0000-0000-000000000000',
+                type: 'tenant_acceptance',
+                reference_id: res.contractId, // Note: For real DB, contract needs to be saved first. Using UUID for now.
+                description: `تسكين عقد جديد للمستأجر ${tenantName} بمبلغ ${rentAmount} دينار.` +
+                             (res.preview?.approvalReason ? ` سبب الموافقة: ${res.preview.approvalReason}` : ''),
+                amount: parseFloat(rentAmount),
+                status: 'pending',
+                ai_recommendation: riskResult?.riskScore && riskResult.riskScore > 70 ? 'reject' : 'review_required',
+                ai_risk_score: riskResult?.riskLevel || 'Medium'
             });
-            setResult(res);
-            setStep(5);
-            setIsCreating(false);
-        }, 1500);
+        }
+        
+        setResult(res);
+        setStep(5);
+        setIsCreating(false);
     };
 
     // ─── Helpers ────────────────────────────────────────────────────────
