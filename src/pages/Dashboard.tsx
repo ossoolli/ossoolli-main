@@ -94,12 +94,8 @@ const StatusBadge = ({ status }: { status: string }) => {
     );
 };
 
-// ─── MOCK DATA (fallback when Supabase tables haven't been created yet) ────────
-const MOCK_ADMIN: AdminStats = {
-    totalProperties: 24, totalUnits: 312, occupiedUnits: 289,
-    openLegalCases: 7, pendingApprovals: 4, atRiskTenants: 12,
-    collectionRate: 94.2, cashflow: 284500,
-};
+// ─── MOCK DATA (preview sections only) ────────
+const DEMO_METRICS = { atRiskTenants: 12, collectionRate: 94.2, cashflow: 284500 };
 const MOCK_OWNER: OwnerStats = {
     myProperties: 3, myUnits: 38, occupiedUnits: 36,
     netRevenue: 84200, activeContracts: 36, pendingApprovals: 2, collectionRate: 97.1,
@@ -114,16 +110,6 @@ const MOCK_TENANT: TenantData = {
         { id: '#فاتورة-007', amount: 1500, paid_date: '2026-07-01', status: 'paid', payment_method: 'فيزا' },
     ],
 };
-const MOCK_CASES: LegalCase[] = [
-    { id: 'LC-001', case_type: 'debt_collection', stage: 'court_hearing', status: 'open', created_at: new Date().toISOString() },
-    { id: 'LC-002', case_type: 'eviction', stage: 'legal_warning', status: 'open', created_at: new Date().toISOString() },
-];
-const MOCK_APPROVALS: Approval[] = [
-    { id: 'APR-001', request_type: 'contract', entity_type: 'contracts', status: 'pending', created_at: new Date().toISOString() },
-    { id: 'APR-002', request_type: 'legal', entity_type: 'legal_cases', status: 'pending', created_at: new Date().toISOString() },
-    { id: 'APR-003', request_type: 'penalty_waiver', entity_type: 'payments', status: 'pending', created_at: new Date().toISOString() },
-];
-
 // AI Risk score mock data (من AI Risk Engine)
 const MOCK_RISK_TENANTS = [
     { name: 'خالد المنصور', final_risk_score: 84, delay_count: 4, avg_delay_days: 18, legal_flags: 1, classification: 'high' },
@@ -164,22 +150,21 @@ const AdminDashboard = ({ stats, cases, approvals }: { stats: AdminStats; cases:
                 <StatCard label="إجمالي العقارات" value={stats.totalProperties} sub="عقار مسجل في المنصة" />
                 <StatCard label="إجمالي الوحدات" value={stats.totalUnits} sub={`${stats.occupiedUnits} وحدة مؤجرة`} />
                 <StatCard label="نسبة الإشغال" value={`${occupancyPct}%`} color="text-emerald-500" sub={`معدل السوق: 88%`} />
-                <StatCard label="نسبة التحصيل" value={`${stats.collectionRate}%`} color="text-[#D4AF37]" sub="من الفواتير الصادرة" />
+                <StatCard label="نسبة التحصيل (تجريبي)" value={`${stats.collectionRate}%`} color="text-[#D4AF37]" sub="من الفواتير الصادرة" />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-                <StatCard label="مستأجرون متعثرون" value={stats.atRiskTenants} color="text-red-500" sub="نقاط مخاطر > 70" />
+                <StatCard label="مستأجرون متعثرون (تجريبي)" value={stats.atRiskTenants} color="text-red-500" sub="نقاط مخاطر > 70" />
                 <StatCard label="قضايا مفتوحة" value={stats.openLegalCases} color="text-orange-500" sub="تحتاج متابعة" />
                 <StatCard label="موافقات معلقة" value={stats.pendingApprovals} color="text-amber-500" sub="بانتظار الاعتماد" />
-                <StatCard label="التدفق النقدي" value={`${stats.cashflow.toLocaleString('ar-SA')} ر.س`} color="text-[#001F3F]" accent />
+                <StatCard label="التدفق النقدي (تجريبي)" value={`${stats.cashflow.toLocaleString('ar-SA')} ر.س`} color="text-[#001F3F]" accent />
             </div>
 
             {/* Occupancy Progress + COA snapshot */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 bg-white dark:bg-[#0e1726] p-8 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-6">
-                    <SectionHeader title="مؤشرات الأداء الرئيسية" badge="مزامنة فورية" />
+                    <SectionHeader title="مؤشرات الأداء الرئيسية" badge="التحصيل تجريبي" />
                     <ProgressBar value={occupancyPct} label="نسبة الإشغال" market={88} />
-                    <ProgressBar value={stats.collectionRate} label="نسبة التحصيل" market={90} />
-                    <ProgressBar value={100 - (stats.atRiskTenants / stats.totalUnits * 100)} label="صحة المحفظة" />
+                    <ProgressBar value={stats.collectionRate} label="نسبة التحصيل (تجريبي)" market={90} />
 
                     {/* Chart of Accounts Mini */}
                     <div className="pt-4 border-t border-gray-50 dark:border-gray-800">
@@ -266,7 +251,7 @@ const AdminDashboard = ({ stats, cases, approvals }: { stats: AdminStats; cases:
                         <div className="w-9 h-9 bg-purple-100 dark:bg-purple-900/20 rounded-xl flex items-center justify-center">
                             <svg className="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
                         </div>
-                        <h4 className="text-xl font-black text-[#001F3F] dark:text-white uppercase tracking-tight">محرك مخاطر الذكاء الاصطناعي</h4>
+                        <h4 className="text-xl font-black text-[#001F3F] dark:text-white uppercase tracking-tight">تقييم المخاطر (تجريبي)</h4>
                         <span className="px-3 py-1 bg-purple-50 dark:bg-purple-900/10 text-purple-600 text-[9px] font-black rounded-xl border border-purple-100 dark:border-purple-900/20 uppercase tracking-widest">تحليل فقط · للقراءة</span>
                     </div>
                     <span className="text-[10px] font-black text-orange-500 flex items-center gap-2">
@@ -358,7 +343,7 @@ const OwnerDashboard = ({ stats }: { stats: OwnerStats }) => {
                 <StatCard label="عقاراتي" value={stats.myProperties} sub="عقار مسجل باسمي" />
                 <StatCard label="وحداتي" value={stats.myUnits} sub={`${stats.occupiedUnits} مؤجرة`} />
                 <StatCard label="عقود نشطة" value={stats.activeContracts} sub="عقد ساري المفعول" />
-                <StatCard label="نسبة التحصيل" value={`${stats.collectionRate}%`} color="text-emerald-500" sub="من المستحقات" />
+                <StatCard label="نسبة التحصيل (تجريبي)" value={`${stats.collectionRate}%`} color="text-emerald-500" sub="من المستحقات" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -612,55 +597,65 @@ const Dashboard = () => {
     const userRole = localStorage.getItem('userRole') || 'owner';
     const userName = localStorage.getItem('userName') || 'المستخدم';
 
-    const [loading, setLoading] = useState(true);
-    const [adminStats, setAdminStats]     = useState<AdminStats>(MOCK_ADMIN);
-    const [ownerStats, setOwnerStats]     = useState<OwnerStats>(MOCK_OWNER);
-    const [tenantData, setTenantData]     = useState<TenantData>(MOCK_TENANT);
-    const [legalCases, setLegalCases]     = useState<LegalCase[]>(MOCK_CASES);
-    const [approvals, setApprovals]       = useState<Approval[]>(MOCK_APPROVALS);
+    const [loading, setLoading] = useState(userRole === 'employee');
+    const [snapshot, setSnapshot] = useState<{
+        stats: AdminStats;
+        cases: LegalCase[];
+        approvals: Approval[];
+    } | null>(null);
+    const request = React.useRef(0);
 
     const fetchData = useCallback(async () => {
+        if (userRole !== 'employee') return;
+        const id = ++request.current;
         setLoading(true);
         try {
-            if (userRole === 'employee') {
-                const [{ data: props }, { data: units }, { data: cases }, { data: apps }] = await Promise.all([
-                    supabase.from('properties').select('id,status'),
-                    supabase.from('units').select('id,status'),
-                    supabase.from('legal_cases').select('*').eq('status','open'),
-                    supabase.from('approvals').select('*').eq('status','pending'),
-                ]);
-                if (props && units) {
-                    const occ = units.filter((u: any) => u.status === 'occupied').length;
-                    setAdminStats(s => ({
-                        ...s,
-                        totalProperties: props.length,
-                        totalUnits: units.length,
-                        occupiedUnits: occ,
-                        openLegalCases: cases?.length || s.openLegalCases,
-                        pendingApprovals: apps?.length || s.pendingApprovals,
-                    }));
-                }
-                if (cases) setLegalCases(cases);
-                if (apps)  setApprovals(apps);
+            const [properties, units, occupied, cases, approvals] = await Promise.all([
+                supabase.from('properties').select('id', { count: 'exact', head: true }),
+                supabase.from('units').select('id', { count: 'exact', head: true }),
+                supabase.from('units').select('id', { count: 'exact', head: true }).eq('status', 'occupied'),
+                supabase.from('legal_cases').select('*', { count: 'exact' }).eq('status', 'open'),
+                supabase.from('approvals').select('*', { count: 'exact' }).eq('status', 'pending'),
+            ]);
+            if (id !== request.current) return;
+            if ([properties, units, occupied, cases, approvals].some(result => result.error)
+                || properties.count == null || units.count == null || occupied.count == null
+                || cases.count == null || approvals.count == null || !cases.data || !approvals.data) {
+                setSnapshot(null);
+                return;
             }
-        } catch (e) {
-            console.warn('Using mock data — Supabase tables may not exist yet.');
+            setSnapshot({
+                stats: {
+                    ...DEMO_METRICS,
+                    totalProperties: properties.count,
+                    totalUnits: units.count,
+                    occupiedUnits: occupied.count,
+                    openLegalCases: cases.count,
+                    pendingApprovals: approvals.count,
+                },
+                cases: cases.data,
+                approvals: approvals.data,
+            });
+        } catch {
+            if (id === request.current) setSnapshot(null);
         } finally {
-            setLoading(false);
+            if (id === request.current) setLoading(false);
         }
     }, [userRole]);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
-
-    // Realtime subscriptions
     useEffect(() => {
-        const channel = supabase.channel('oms-realtime')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, fetchData)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'approvals' }, fetchData)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'legal_cases' }, fetchData)
-            .subscribe();
-        return () => { supabase.removeChannel(channel); };
-    }, [fetchData]);
+        if (userRole !== 'employee') return;
+        void fetchData();
+        const channel = supabase.channel('oms-realtime');
+        for (const table of ['properties', 'units', 'approvals', 'legal_cases']) {
+            channel.on('postgres_changes', { event: '*', schema: 'public', table }, fetchData);
+        }
+        channel.subscribe();
+        return () => {
+            request.current++;
+            void supabase.removeChannel(channel);
+        };
+    }, [fetchData, userRole]);
 
     const roleLabel: Record<string, string> = { employee: 'الإدارة', owner: 'المالك', tenant: 'المستأجر' };
 
@@ -684,23 +679,28 @@ const Dashboard = () => {
                 <div className="flex items-center gap-4">
                     <div className="bg-emerald-50 dark:bg-emerald-900/10 px-6 py-3 rounded-2xl flex items-center gap-3 border border-emerald-100 dark:border-emerald-900/20">
                         <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_12px_rgba(16,185,129,0.5)]"></span>
-                        <span className="text-emerald-700 dark:text-emerald-400 text-xs font-black uppercase tracking-[0.25em]">بوابة {roleLabel[userRole] || userRole} · نشطة</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 text-xs font-black uppercase tracking-[0.25em]">بوابة {roleLabel[userRole] || userRole}</span>
                     </div>
-                    <button onClick={fetchData} disabled={loading}
+                    {userRole === 'employee' && <button onClick={fetchData} disabled={loading}
                         className="bg-white dark:bg-[#0e1726] border-2 border-gray-50 dark:border-gray-800 p-4 rounded-2xl text-gray-400 hover:bg-[#D4AF37] hover:text-[#001F3F] hover:border-[#D4AF37] transition-all shadow-sm active:scale-95 group"
                         title="تحديث البيانات">
                         <svg className={`w-6 h-6 ${loading ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-700'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
-                    </button>
+                    </button>}
                 </div>
             </div>
 
-            {/* Role-based content */}
+            <div role="status" className="mb-5 rounded-xl border border-amber-400 bg-amber-50 p-4 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+                {userRole !== 'employee' ? 'معاينة تجريبية فقط. لا تعرض هذه البوابة سجلات حسابك الفعلية.'
+                    : loading ? 'جارٍ تحديث بيانات العقارات والوحدات والقضايا والموافقات…'
+                    : !snapshot ? 'تعذّر تحميل بيانات الإدارة. تحقق من الاتصال واضغط على زر تحديث البيانات.'
+                    : 'العقارات والوحدات والإشغال والقضايا والموافقات من قاعدة البيانات. بقية المؤشرات، بما فيها المبالغ والتحصيل والمخاطر، أمثلة تجريبية.'}
+            </div>
             <div className="relative">
-                {userRole === 'employee' && <AdminDashboard stats={adminStats} cases={legalCases} approvals={approvals} />}
-                {userRole === 'owner'    && <OwnerDashboard  stats={ownerStats} />}
-                {userRole === 'tenant'   && <TenantDashboard data={tenantData} />}
+                {userRole === 'employee' && !loading && snapshot && <AdminDashboard {...snapshot} />}
+                {userRole === 'owner' && <OwnerDashboard stats={MOCK_OWNER} />}
+                {userRole === 'tenant' && <TenantDashboard data={MOCK_TENANT} />}
             </div>
 
             {/* Loading toast */}
@@ -709,7 +709,7 @@ const Dashboard = () => {
                     <div className="w-6 h-6 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin"></div>
                     <div>
                         <p className="text-[11px] font-black uppercase tracking-[0.3em] leading-none mb-1">OSSOOLLI CORE SYNC</p>
-                        <p className="text-white/40 text-[9px] font-bold uppercase tracking-widest">تحديث السجل المالي الآمن...</p>
+                        <p className="text-white/40 text-[9px] font-bold uppercase tracking-widest">تحديث بيانات الإدارة...</p>
                     </div>
                 </div>
             )}
